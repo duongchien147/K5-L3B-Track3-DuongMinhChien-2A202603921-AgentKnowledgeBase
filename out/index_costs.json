@@ -1,0 +1,70 @@
+{
+  "wiki": {
+    "pages": 110,
+    "topics": 22,
+    "duplicates": 16,
+    "conflict_lines": 56,
+    "calls": 132,
+    "input_tokens": 237209,
+    "output_tokens": 84819,
+    "llm_seconds": 2286.4,
+    "cost_usd": 0.6777
+  },
+  "graph": {
+    "nodes": 1190,
+    "edges": 4039,
+    "node_types": {
+      "Symbol": 266,
+      "Feature": 223,
+      "Option": 168,
+      "Value": 135,
+      "Page": 110,
+      "Method": 81,
+      "Library": 54,
+      "Component": 52,
+      "Mode": 47,
+      "Event": 32,
+      "Section": 11,
+      "Object": 11
+    },
+    "relations": {
+      "MENTIONED_IN": 1265,
+      "RELATED": 608,
+      "MENTIONS": 434,
+      "LINKS_TO": 347,
+      "MEMBER_OF": 256,
+      "REQUIRES": 239,
+      "CONFIGURED_BY": 224,
+      "PART_OF": 163,
+      "DEFAULT_IS": 111,
+      "IN_SECTION": 110,
+      "NEXT": 95,
+      "ALTERNATIVE_TO": 64,
+      "IGNORES": 48,
+      "INCOMPATIBLE_WITH": 47,
+      "REPLACED_BY": 28
+    },
+    "calls": 134,
+    "input_tokens": 173346,
+    "output_tokens": 96228,
+    "llm_seconds": 2108.6,
+    "cost_usd": 0.6583,
+    "index_usage_by_provider": {
+      "claude-cli:sonnet": {
+        "calls": 86,
+        "input_tokens": 115534,
+        "output_tokens": 42719,
+        "llm_seconds": 1409.9,
+        "cost_usd": 0.6583
+      },
+      "groq:openai/gpt-oss-20b": {
+        "calls": 48,
+        "input_tokens": 57812,
+        "output_tokens": 53509,
+        "llm_seconds": 698.7,
+        "cost_usd": 0.0
+      }
+    },
+    "groq_structured_retry": 22
+  }
+}

@@ -17,7 +17,7 @@ import re
 from .crawl import load_pages
 
 _HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
-_FENCE = re.compile(r"^```")
+_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)")
 
 
 def fixed_chunks(page: dict, size: int = 1200, overlap: int = 200) -> list[dict]:
@@ -45,8 +45,71 @@ def heading_chunks(page: dict, max_chars: int = 2000) -> list[dict]:
         most ~max_chars, each piece keeping the same breadcrumb.
       * Chunk text = breadcrumb + "\\n\\n" + body. Use _chunk() to build the dict.
     """
-    # Part 2 — TODO: walk the lines, track the heading path, flush a chunk per section
-    raise NotImplementedError("TODO(Part 2): walk the lines, track the heading path, flush a chunk per section")
+    chunks = []
+    path = []
+    lines = []
+    paragraphs = []
+    fence = None
+
+    def finish_paragraph():
+        text = "\n".join(lines).strip("\n")
+        if text.strip():
+            paragraphs.append(text)
+        lines.clear()
+
+    def finish_section():
+        finish_paragraph()
+        breadcrumb = " > ".join([page["title"], *(title for _, title in path)])
+        prefix = breadcrumb + "\n\n"
+        budget = max(1, max_chars - len(prefix))
+        body = ""
+        for paragraph in paragraphs:
+            if body and len(body) + 2 + len(paragraph) > budget:
+                chunks.append(_chunk(page, len(chunks), breadcrumb, prefix + body))
+                body = ""
+            if not _FENCE.match(paragraph):
+                while len(paragraph) > budget:
+                    split = paragraph.rfind("\n", 1, budget + 1)
+                    if split < 0:
+                        split = paragraph.rfind(" ", 1, budget + 1)
+                    if split < 0:
+                        split = budget
+                    chunks.append(_chunk(page, len(chunks), breadcrumb, prefix + paragraph[:split]))
+                    paragraph = paragraph[split:].lstrip()
+            if not paragraph:
+                continue
+            body = f"{body}\n\n{paragraph}" if body else paragraph
+        if body:
+            chunks.append(_chunk(page, len(chunks), breadcrumb, prefix + body))
+        paragraphs.clear()
+
+    for line in page["markdown"].splitlines():
+        marker = _FENCE.match(line)
+        if fence is not None:
+            lines.append(line)
+            if marker and marker[1].startswith(fence) and not marker[2].strip():
+                fence = None
+                finish_paragraph()
+            continue
+        if marker:
+            finish_paragraph()
+            fence = marker[1]
+            lines.append(line)
+            continue
+        heading = _HEADING.match(line)
+        if heading:
+            finish_section()
+            level = len(heading[1])
+            while path and path[-1][0] >= level:
+                path.pop()
+            if level > 1:
+                path.append((level, heading[2].strip()))
+        elif not line.strip():
+            finish_paragraph()
+        else:
+            lines.append(line)
+    finish_section()
+    return chunks
 
 
 def _chunk(page: dict, i: int, breadcrumb: str, text: str) -> dict:

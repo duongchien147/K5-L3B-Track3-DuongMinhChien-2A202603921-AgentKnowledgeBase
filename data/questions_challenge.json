@@ -1,0 +1,50 @@
+[
+  {
+    "id": "challenge01", "type": "cross_component",
+    "question": "A team previews a network with the orbit camera, switches on a map, then exports a PDF while the map is visible. What happens to view3d, extents and fitTo at export time, and when can the image be scaled to the PDF?",
+    "gold_pages": ["graph-nexus-features-3d-view", "graph-nexus-basics-map-mode"],
+    "expected": ["Map mode is always 2D and ignores view3d.", "Map export ignores extents and fitTo and uses the on-screen view and its size.", "For PDF, a view larger than the generated PDF is scaled to fit the PDF."]
+  },
+  {
+    "id": "challenge02", "type": "multi_hop",
+    "question": "A developer calls chart.load after showing a map, and plans to depend on the link-aggregation event during that initial data load. Explain the map-mode consequence, give two ways to keep the map, and say when the handler must be registered.",
+    "gold_pages": ["graph-nexus-basics-map-mode", "graph-nexus-features-aggregate-links"],
+    "expected": ["Loading after chart.map().show() clears the map and reverts to network mode.", "Load before switching to map mode or use merge() to load the data.", "Register the link-aggregation handler with chart.on before loading chart data."]
+  },
+  {
+    "id": "challenge03", "type": "conflict",
+    "question": "Write a dependency review for an app that uses both map mode and PDF export. Which dependency claim can you verify for map mode, what disagreeing claims are made about PDFKit and SVG-to-PDFKit, and what conclusion can you safely draw from the docs alone?",
+    "gold_pages": ["graph-nexus-about-security", "graph-nexus-features-pdf-export", "graph-nexus-integrations-third-party-libraries"],
+    "expected": ["Security says map mode needs Leaflet.", "PDF Export says its writer is built in and needs no extra dependency.", "Security says PDF needs PDFKit and optionally SVG-to-PDFKit; Third-party Libraries also says it uses PDFKit and can use SVG-to-PDFKit.", "The documentation conflicts on PDF dependencies; do not silently resolve the conflict or claim SVG-to-PDFKit is required."]
+  },
+  {
+    "id": "challenge04", "type": "cross_component",
+    "question": "An engineer upgrades the React Timeline from a version with closed groups. Their code uses expandedRowId and the group focus action. Where is the detailed migration list, what replaces closed groups, and what should the group focus action be replaced with?",
+    "gold_pages": ["graph-nexus-timeline-react-migration", "graph-nexus-timeline-js-migration"],
+    "expected": ["React applies the same changes and points to the plain JavaScript migration guide for the full list.", "expandedRowId and the old closed-group API were removed; the lens replaces closed groups.", "Filtering is recommended instead of the group focus action. The focus API can still focus the entities in a group programmatically."]
+  },
+  {
+    "id": "challenge05", "type": "multi_hop",
+    "question": "After combining parallel links visually, a team expects that hiding child links, computing centrality, and exporting serialized chart state will all act directly on the aggregate link. For each operation, explain the actual behavior and when the aggregate disappears.",
+    "gold_pages": ["graph-nexus-features-aggregate-links"],
+    "expected": ["Aggregation is visual; children are not removed or marked hidden merely by being aggregated.", "Filtering operates on children and the aggregate is removed if all children are hidden.", "Graph centrality still uses child links and is unaffected by the aggregation.", "chart.serialize ignores link aggregation."]
+  },
+  {
+    "id": "challenge06", "type": "cross_component",
+    "question": "A Nexus app is opened directly from a file, cannot use WebGL, and also needs map mode. State how WebGL support is checked, how Canvas is explicitly selected and when, why WebGL will not work from the file, and the map dependency.",
+    "gold_pages": ["graph-nexus-integrations-webgl", "graph-nexus-about-security"],
+    "expected": ["Call GraphNexus.webGLSupport().", "Call GraphNexus.mode('canvas') before creating a chart to force Canvas.", "WebGL in Nexus requires serving the app from a web server, not the file system.", "Map mode needs Leaflet."]
+  },
+  {
+    "id": "challenge07", "type": "multi_hop",
+    "question": "A Timeline 2.0 migration review must distinguish entityType.priority, expandedRowId, and tooltip behavior. Which of the old fields was retained without effect, which was removed, and what new pointer payload property helps decide whether to show tooltips?",
+    "gold_pages": ["graph-nexus-timeline-js-migration"],
+    "expected": ["entityType.priority is retained for file format compatibility but has no effect.", "expandedRowId was removed with the closed-group APIs.", "The new label property in the pointer event payload indicates whether an entity is drawn large enough for labels and interactions."]
+  },
+  {
+    "id": "challenge08", "type": "multi_hop",
+    "question": "A UI has open combos, shows a map, requests a data URL with a custom size, then returns to network mode. What happens to the combos, which size and fit arguments are ignored, and what custom map features may be missing from the image?",
+    "gold_pages": ["graph-nexus-basics-map-mode"],
+    "expected": ["Open combos are closed when entering map mode and reopened on return to network mode.", "toDataURL ignores fit, width and height and uses the on-screen view.", "Items from some custom Leaflet layers, including markers and shadows, may be omitted."]
+  }
+]

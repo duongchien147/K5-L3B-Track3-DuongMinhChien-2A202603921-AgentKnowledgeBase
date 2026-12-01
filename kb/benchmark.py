@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import time
 from collections import defaultdict
 
@@ -36,15 +37,15 @@ def _systems() -> dict:
 
 
 def load_questions() -> list[dict]:
-    return json.loads((config.DATA / "questions.json").read_text())
+    return json.loads((config.DATA / "questions.json").read_text(encoding="utf-8"))
 
 
 # --------------------------------------------------------------------------- metrics
 def page_recall(pages: list[str], gold: list[str]) -> float | None:
     """Fraction of gold pages that appear in `pages`. None when there are no gold pages
     (unanswerable questions), so they do not distort the average."""
-    # Part 7 — TODO: recall over gold pages, None for empty gold
-    raise NotImplementedError("TODO(Part 7): recall over gold pages, None for empty gold")
+    expected = set(gold)
+    return len(expected.intersection(pages)) / len(expected) if expected else None
 
 
 JUDGE_SYSTEM = """You grade answers about a software SDK against a reference answer.
@@ -60,16 +61,30 @@ Special cases:
 Ignore citation format and wording."""
 
 
-def judge(q: dict, answer: str) -> dict:
+def judge(q: dict, answer: str, *, max_tokens: int = 240) -> dict:
     """LLM-as-judge on the strong tier. Returns {"score": float in {0, 0.5, 1}, "reason": str}.
     Shortcut without an LLM call: for an unanswerable question, an answer containing ABSTAIN
     scores 1. Clamp anything unexpected to the nearest allowed value."""
-    # Part 7 — TODO: abstention shortcut, prompt, parse, clamp
-    raise NotImplementedError("TODO(Part 7): abstention shortcut, prompt, parse, clamp")
+    if q["type"] == "unanswerable" and ABSTAIN in answer.casefold():
+        return {"score": 1.0, "reason": "The answer says the documentation does not cover the question."}
+    prompt = (f"Question: {q['question']}\nType: {q['type']}\n"
+              f"Reference answer: {q['expected']}\nCandidate answer: {answer}")
+    raw = llm.parse_json(llm.chat(prompt, system=JUDGE_SYSTEM, tier="strong", max_tokens=max_tokens), default={})
+    verdict = raw if isinstance(raw, dict) else {}
+    try:
+        score = float(verdict.get("score"))
+    except (TypeError, ValueError, OverflowError):
+        score = 0.0
+    if not math.isfinite(score):
+        score = 0.0
+    score = max(0.0, min(1.0, score))
+    reason = verdict.get("reason")
+    return {"score": min((0.0, 0.5, 1.0), key=lambda allowed: abs(allowed - score)),
+            "reason": reason.strip() if isinstance(reason, str) and reason.strip() else "No reason provided."}
 
 
 # --------------------------------------------------------------------------- run
-def run_one(system: str, fn, q: dict) -> dict:
+def run_one(system: str, fn, q: dict, *, judge_max_tokens: int = 240) -> dict:
     """Run one system on one question, measuring only the system (judge usage excluded)."""
     llm.reset_usage()
     t0 = time.perf_counter()
@@ -80,7 +95,7 @@ def run_one(system: str, fn, q: dict) -> dict:
         out, error = {"answer": "", "pages": []}, f"{type(e).__name__}: {e}"
     latency = time.perf_counter() - t0
     u = llm.reset_usage()
-    verdict = judge(q, out["answer"]) if not error else {"score": 0.0, "reason": error}
+    verdict = judge(q, out["answer"], max_tokens=judge_max_tokens) if not error else {"score": 0.0, "reason": error}
     llm.reset_usage()
     return {"id": q["id"], "type": q["type"], "system": system, "answer": out["answer"],
             "pages": out.get("pages", []), "recall": page_recall(out.get("pages", []), q["gold_pages"]),
@@ -108,7 +123,7 @@ def run(systems: list[str], ids: list[str] | None = None) -> None:
     print(f"{len(jobs)} runs to do ({len(done)} already in {RESULTS.name}), {config.WORKERS} workers")
     with RESULTS.open("a") as f:
         for i, row in enumerate(llm.imap(lambda job: run_one(job[0], table[job[0]], job[1]), jobs), 1):
-            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+            f.write(json.dumps(row) + "\n")
             f.flush()
             print(f"  [{i}/{len(jobs)}] {row['system']:11s} {row['id']} score={row['score']} "
                   f"recall={row['recall']} {row['latency_s']}s" + (f"  ERROR {row['error']}" if row["error"] else ""))
@@ -189,7 +204,7 @@ def report() -> str:
               "indexing cost is priced when the index is built. "
               "Latency = max(wall time, recorded LLM time): cache hits replay the original call latency."]
     text = "\n".join(lines) + "\n"
-    REPORT.write_text(text)
+    REPORT.write_text(text, encoding="utf-8")
     return text
 
 

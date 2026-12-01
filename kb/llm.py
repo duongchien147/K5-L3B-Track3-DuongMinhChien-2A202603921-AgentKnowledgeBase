@@ -270,7 +270,7 @@ def chat(prompt: str, system: str = "You are a helpful assistant.", tier: str = 
         with _lock:
             cache[key] = row
             with _CACHE_FILE.open("a") as f:
-                f.write(json.dumps(row, ensure_ascii=False) + "\n")
+                f.write(json.dumps(row) + "\n")
     return text
 
 
